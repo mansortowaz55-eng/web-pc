@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Web PC Simulator</title>
+  <style>
+    :root {
+      --taskbar-h: 44px;
+      --accent: #0078d4;
+      --glass: rgba(20, 25, 38, 0.78);
+      --border: rgba(255, 255, 255, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      height: 100vh;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(0, 162, 255, 0.35), transparent 45%),
+        radial-gradient(circle at 80% 75%, rgba(124, 58, 237, 0.35), transparent 50%),
+        linear-gradient(135deg, #0b1020, #162238 55%, #0f172a);
+      color: #f8fafc;
+    }
+
+    .desktop {
+      height: calc(100vh - var(--taskbar-h));
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      gap: 14px;
+      position: relative;
+    }
+
+    .icon {
+      width: 84px;
+      padding: 8px 6px;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .icon:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .icon-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid var(--border);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+    }
+
+    .icon span {
+      font-size: 12px;
+      line-height: 1.3;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+    }
+
+    .window {
+      position: absolute;
+      top: 60px;
+      left: 120px;
+      width: 440px;
+      max-width: calc(100vw - 24px);
+      min-height: 260px;
+      background: #111827;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    .window.active {
+      display: flex;
+    }
+
+    .win-header {
+      height: 36px;
+      background: #1f2937;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      cursor: grab;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .win-header:active {
+      cursor: grabbing;
+    }
+
+    .win-title {
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .win-controls {
+      display: flex;
+      gap: 6px;
+    }
+
+    .win-btn {
+      width: 24px;
+      height: 24px;
+      border: none;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .win-btn.close:hover {
+      background: #dc2626;
+    }
+
+    .win-body {
+      padding: 14px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 14px;
+    }
+
+    textarea.notepad-area {
+      width: 100%;
+      flex: 1;
+      min-height: 180px;
+      background: #0b1020;
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: inherit;
+      resize: none;
+      user-select: text;
+    }
+
+    .term-output {
+      background: #050811;
+      color: #4ade80;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      padding: 10px;
+      border-radius: 8px;
+      height: 165px;
+      overflow-y: auto;
+      user-select: text;
+      line-height: 1.5;
+    }
+
+    .term-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .term-row input {
+      flex: 1;
+      background: #0b1020;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-family: ui-monospace, monospace;
+      user-select: text;
+    }
+
+    button.action-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 7px 12px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .start-menu {
+      position: fixed;
+      bottom: calc(var(--taskbar-h) + 8px);
+      right: 12px;
+      width: 260px;
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 30;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .start-menu.open {
+      display: flex;
+    }
+
+    .start-item {
+      padding: 9px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border: none;
+      color: #fff;
+      text-align: right;
+      cursor: pointer;
+      font-size: 13.5px;
+    }
+
+    .start-item:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .taskbar {
+      height: var(--taskbar-h);
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      position: relative;
+      z-index: 25;
+    }
+
+    .task-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .start-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      padding: 6px 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .clock {
+      font-size: 12px;
+      text-align: center;
+      line-height: 1.25;
+      color: #e2e8f0;
+    }
+  </style>
+</head>
+<body>
+  <main class="desktop" id="desktop">
+    <div class="icon" ondblclick="openWin('win-about')" onclick="openWin('win-about')">
+      <div class="icon-box">💻</div>
+      <span>هذا الجهاز</span>
+    </div>
+
+    <div class="icon" ondblclick="openWin('win-notes')" onclick="openWin('win-notes')">
+      <div class="icon-box">📝</div>
+      <span>مفكرة</span>
+    </div>
+
+    <div class="icon" ondblclick="openWin('win-term')" onclick="openWin('win-term')">
+      <div class="icon-box">⌨️</div>
+      <span>Terminal</span>
+    </div>
+  </main>
+
+  <section class="window" id="win-about" data-win>
+    <div class="win-header">
+      <div class="win-title">💻 معلومات النظام</div>
+      <div class="win-controls">
+        <button class="win-btn close" onclick="closeWin('win-about')">✕</button>
+      </div>
+    </div>
+    <div class="win-body">
+      <p><strong>النظام:</strong> WebOS Desktop v1.0</p>
+      <p><strong>الاستضافة:</strong> GitHub Pages (Static Web)</p>
+      <p><strong>الحالة:</strong> يعمل محلياً داخل المتصفح بدون خادم خلفي.</p>
+    </div>
+  </section>
+
+  <section class="window" id="win-notes" data-win style="top: 90px; left: 170px;">
+    <div class="win-header">
+      <div class="win-title">📝 مفكرة</div>
+      <div class="win-controls">
+        <button class="win-btn close" onclick="closeWin('win-notes')">✕</button>
+      </div>
+    </div>
+    <div class="win-body">
+      <textarea class="notepad-area" id="noteText" placeholder="اكتب ملاحظاتك هنا... يتم حفظها تلقائياً في المتصفح"></textarea>
+      <button class="action-btn" onclick="saveNote()">حفظ الملاحظة</button>
+    </div>
+  </section>
+
+  <section class="window" id="win-term" data-win style="top: 125px; left: 220px;">
+    <div class="win-header">
+      <div class="win-title">⌨️ Terminal</div>
+      <div class="win-controls">
+        <button class="win-btn close" onclick="closeWin('win-term')">✕</button>
+      </div>
+    </div>
+    <div class="win-body">
+      <div class="term-output" id="termOut">اكتب help لعرض الأوامر المتاحة...<br></div>
+      <div class="term-row">
+        <input type="text" id="termInput" placeholder="أدخل أمراً مثل: help أو date أو clear" onkeydown="if(event.key==='Enter') runCmd()" />
+        <button class="action-btn" onclick="runCmd()">تنفيذ</button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="start-menu" id="startMenu">
+    <button class="start-item" onclick="openWin('win-about'); toggleStart(false);">💻 هذا الجهاز</button>
+    <button class="start-item" onclick="openWin('win-notes'); toggleStart(false);">📝 المفكرة</button>
+    <button class="start-item" onclick="openWin('win-term'); toggleStart(false);">⌨️ Terminal</button>
+  </aside>
+
+  <footer class="taskbar">
+    <div class="task-left">
+      <button class="start-btn" onclick="toggleStart()">ابدأ</button>
+    </div>
+    <div class="clock" id="clock"></div>
+  </footer>
+
+  <script>
+    let topZ = 15;
+
+    function bringToFront(win) {
+      topZ += 1;
+      win.style.zIndex = topZ;
+    }
+
+    function openWin(id) {
+      const win = document.getElementById(id);
+      if (!win) return;
+      win.classList.add('active');
+      bringToFront(win);
+    }
+
+    function closeWin(id) {
+      const win = document.getElementById(id);
+      if (!win) return;
+      win.classList.remove('active');
+    }
+
+    function toggleStart(forceState) {
+      const menu = document.getElementById('startMenu');
+      if (typeof forceState === 'boolean') {
+        menu.classList.toggle('open', forceState);
+      } else {
+        menu.classList.toggle('open');
+      }
+    }
+
+    document.querySelectorAll('[data-win]').forEach((win) => {
+      const header = win.querySelector('.win-header');
+      win.addEventListener('mousedown', () => bringToFront(win));
+
+      header.addEventListener('mousedown', (e) => {
+        if (e.target.closest('button')) return;
+        const startX = e.clientX - win.offsetLeft;
+        const startY = e.clientY - win.offsetTop;
+
+        function onMove(ev) {
+          win.style.left = `${Math.max(0, ev.clientX - startX)}px`;
+          win.style.top = `${Math.max(0, ev.clientY - startY)}px`;
+        }
+
+        function onUp() {
+          window.removeEventListener('mousemove', onMove);
+          window.removeEventListener('mouseup', onUp);
+        }
+
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp);
+      });
+    });
+
+    const noteEl = document.getElementById('noteText');
+    noteEl.value = localStorage.getItem('webos_note') || '';
+    function saveNote() {
+      localStorage.setItem('webos_note', noteEl.value);
+      alert('تم حفظ الملاحظة');
+    }
+
+    function runCmd() {
+      const input = document.getElementById('termInput');
+      const out = document.getElementById('termOut');
+      const raw = input.value.trim();
+      if (!raw) return;
+
+      let reply = '';
+      if (raw === 'help') {
+        reply = 'الأوامر: help, date, whoami, clear';
+      } else if (raw === 'date') {
+        reply = new Date().toLocaleString('ar');
+      } else if (raw === 'whoami') {
+        reply = 'guest@web-pc';
+      } else if (raw === 'clear') {
+        out.innerHTML = '';
+        input.value = '';
+        return;
+      } else {
+        reply = `أمر غير معروف: ${raw}`;
+      }
+
+      out.innerHTML += `<div>&gt; ${raw}</div><div>${reply}</div>`;
+      out.scrollTop = out.scrollHeight;
+      input.value = '';
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const time = now.toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' });
+      const date = now.toLocaleDateString('ar');
+      document.getElementById('clock').innerHTML = `${time}<br>${date}`;
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+  </script>
+</body>
+</html>
